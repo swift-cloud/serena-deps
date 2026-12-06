@@ -1,20 +1,20 @@
 // swift-tools-version: 6.4
 import PackageDescription
 
-let baseURL = "https://github.com/swift-cloud/serena-deps/releases/download/deps-2026.12.0"
+let baseURL = "https://github.com/swift-cloud/serena-deps/releases/download/deps-2026.12.1"
 
 #if os(macOS)
   let accessKitURL = "\(baseURL)/SerenaAccessKit-macos.artifactbundle.zip"
-  let accessKitChecksum = "8d446a5917e3a8de7a7be1b4b3ea7680a7e8313990a559c84b6e87f758443c33"
+  let accessKitChecksum = "11487ebd16f21975edbf3a126b86768cce6f87d88db2dae78786a35e914f14f3"
 #elseif os(Linux)
   let accessKitURL = "\(baseURL)/SerenaAccessKit-linux.artifactbundle.zip"
-  let accessKitChecksum = "e9df598e463f495424e7ecf5e68fed5822411fa05c21f2dfc5b35e6ba0f74d4d"
+  let accessKitChecksum = "0256dfef2a10c13a27770e6ab03f65fb2cb691ea7eea35e634f7bffbbd940e48"
 #elseif os(Windows)
   let accessKitURL = "\(baseURL)/SerenaAccessKit-windows.artifactbundle.zip"
-  let accessKitChecksum = "235c052bfce743fe2a1d6f099d993b11eadbeb1401c73288a60a1ffea174c58a"
+  let accessKitChecksum = "2df02961b29f26a74a5179ff1b6372bddf60ca755c66b96154a4aed9e4decad5"
 #else
   let accessKitURL = "\(baseURL)/SerenaAccessKit-all.artifactbundle.zip"
-  let accessKitChecksum = "626a629c1c8966e617ae33b65e4d327529c71006584b79c3ac4703925229ce5b"
+  let accessKitChecksum = "7ff1ac2325e564aad98f80de9ec929f1a47139d72232cdc3ccd6acc84d5bb287"
 #endif
 
 let package = Package(
@@ -27,7 +27,7 @@ let package = Package(
     .binaryTarget(
       name: "CSDL3Bin",
       url: "\(baseURL)/SerenaSDL3.artifactbundle.zip",
-      checksum: "3d209ab24261466832d84895dcb5d824664cbc26cc2334168ecd73f35e047c63"
+      checksum: "90f5eab41cc939004eedcec75a03a3787fd59921501f5b5edf9683e7ccaff651"
     ),
     .binaryTarget(
       name: "CAccessKitBin",
