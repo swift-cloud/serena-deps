@@ -77,7 +77,7 @@ jobs:
           $SUDO apt-get update -qq
           $SUDO apt-get install -y -qq curl tar ca-certificates build-essential cmake ninja-build pkg-config \
             libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
-            libxi-dev libxss-dev libxkbcommon-dev libwayland-dev wayland-protocols \
+            libxi-dev libxss-dev libxtst-dev libxkbcommon-dev libwayland-dev wayland-protocols \
             libdecor-0-dev libdbus-1-dev libibus-1.0-dev
       - name: Fetch & verify SDL3 source
         run: bash scripts/fetch-sdl3-src.sh "${{ inputs.sdl3_version }}" sdl3-src
@@ -92,6 +92,7 @@ jobs:
             -DSDL_HIDAPI=OFF -DSDL_POWER=OFF -DSDL_SENSOR=OFF \
             -DSDL_CAMERA=OFF -DSDL_DIALOG=OFF -DSDL_TRAY=OFF \
             -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF \
+            -DSDL_OPENGL=OFF -DSDL_OPENGLES=OFF \
             -DSDL_WAYLAND_SHARED=ON -DSDL_X11_SHARED=ON -DSDL_X11_XKBCOMMON_SHARED=ON \
             -DSDL_LIBDECOR_SHARED=ON
           cmake --build sdl3-build --parallel
