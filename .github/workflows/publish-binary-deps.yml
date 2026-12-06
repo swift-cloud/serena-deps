@@ -1,0 +1,181 @@
+name: Publish Serena Binary Dependencies
+
+on:
+  workflow_dispatch:
+    inputs:
+      release_tag:
+        description: "Release tag (e.g. deps-2026.12.0)"
+        required: true
+        default: "deps-2026.12.0"
+      wgpu_version:
+        description: "Pinned gfx-rs/wgpu-native tag"
+        default: "v29.0.1.1"
+      sdl3_version:
+        description: "Pinned libsdl-org/SDL tag"
+        default: "release-3.4.22"
+      accesskit_version:
+        description: "Pinned AccessKit/accesskit-c tag"
+        default: "0.23.2"
+
+permissions:
+  contents: write
+
+jobs:
+  build-sdl3-macos:
+    runs-on: macos-15
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install ninja
+        run: brew install ninja
+      - name: Fetch & verify SDL3 source
+        run: bash scripts/fetch-sdl3-src.sh "${{ inputs.sdl3_version }}" sdl3-src
+      - name: Build lean video-only libSDL3.a (arm64 + x86_64)
+        run: |
+          for arch in arm64 x86_64; do
+            echo "==> Building SDL3 for macOS ${arch}"
+            cmake -S sdl3-src -B "build-${arch}" -G Ninja \
+              -DCMAKE_BUILD_TYPE=Release \
+              -DCMAKE_OSX_ARCHITECTURES="${arch}" \
+              -DCMAKE_OSX_DEPLOYMENT_TARGET=14.0 \
+              -DSDL_STATIC=ON -DSDL_SHARED=OFF -DSDL_TEST_LIBRARY=OFF \
+              -DSDL_VIDEO=ON -DSDL_RENDER=OFF -DSDL_GPU=OFF \
+              -DSDL_AUDIO=OFF -DSDL_JOYSTICK=OFF -DSDL_HAPTIC=OFF \
+              -DSDL_HIDAPI=OFF -DSDL_POWER=OFF -DSDL_SENSOR=OFF \
+              -DSDL_CAMERA=OFF -DSDL_DIALOG=OFF -DSDL_TRAY=OFF \
+              -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+            cmake --build "build-${arch}" --parallel
+            cmake --install "build-${arch}" --prefix "dist/macos-${arch}"
+            ls -lh "dist/macos-${arch}/lib/"
+          done
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdl3-macos-arm64
+          path: dist/macos-arm64
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdl3-macos-x86_64
+          path: dist/macos-x86_64
+
+  build-sdl3-linux:
+    strategy:
+      fail-fast: true
+      matrix:
+        include:
+          - id: linux-x86_64
+            os: ubuntu-22.04
+          - id: linux-aarch64
+            os: ubuntu-24.04-arm
+            container_image: ubuntu:22.04
+    runs-on: ${{ matrix.os }}
+    container: ${{ matrix.container_image || null }}
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install Linux SDL3 header-only build deps (runtime dlopen'd)
+        run: |
+          export DEBIAN_FRONTEND=noninteractive
+          if command -v sudo >/dev/null 2>&1; then SUDO="sudo"; else SUDO=""; fi
+          $SUDO apt-get update -qq
+          $SUDO apt-get install -y -qq curl tar ca-certificates build-essential cmake ninja-build pkg-config \
+            libx11-dev libxext-dev libxrandr-dev libxcursor-dev libxfixes-dev \
+            libxi-dev libxss-dev libxkbcommon-dev libwayland-dev wayland-protocols \
+            libdecor-0-dev libdbus-1-dev libibus-1.0-dev
+      - name: Fetch & verify SDL3 source
+        run: bash scripts/fetch-sdl3-src.sh "${{ inputs.sdl3_version }}" sdl3-src
+      - name: Build lean video-only libSDL3.a
+        run: |
+          cmake -S sdl3-src -B sdl3-build -G Ninja \
+            -DCMAKE_BUILD_TYPE=Release \
+            -DCMAKE_POSITION_INDEPENDENT_CODE=ON \
+            -DSDL_STATIC=ON -DSDL_SHARED=OFF -DSDL_TEST_LIBRARY=OFF \
+            -DSDL_VIDEO=ON -DSDL_RENDER=OFF -DSDL_GPU=OFF \
+            -DSDL_AUDIO=OFF -DSDL_JOYSTICK=OFF -DSDL_HAPTIC=OFF \
+            -DSDL_HIDAPI=OFF -DSDL_POWER=OFF -DSDL_SENSOR=OFF \
+            -DSDL_CAMERA=OFF -DSDL_DIALOG=OFF -DSDL_TRAY=OFF \
+            -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF \
+            -DSDL_WAYLAND_SHARED=ON -DSDL_X11_SHARED=ON -DSDL_X11_XKBCOMMON_SHARED=ON \
+            -DSDL_LIBDECOR_SHARED=ON
+          cmake --build sdl3-build --parallel
+          cmake --install sdl3-build --prefix "dist/${{ matrix.id }}"
+          ls -lh "dist/${{ matrix.id }}/lib/"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdl3-${{ matrix.id }}
+          path: dist/${{ matrix.id }}
+
+  build-sdl3-windows:
+    runs-on: windows-2022
+    steps:
+      - uses: actions/checkout@v4
+      - name: Fetch & verify SDL3 source
+        shell: bash
+        run: bash scripts/fetch-sdl3-src.sh "${{ inputs.sdl3_version }}" sdl3-src
+      - name: Build lean video-only SDL3-static.lib (MSVC /MD)
+        shell: pwsh
+        run: |
+          cmake -S sdl3-src -B sdl3-build -G "Visual Studio 17 2022" -A x64 `
+            -DCMAKE_MSVC_RUNTIME_LIBRARY=MultiThreadedDLL `
+            -DSDL_STATIC=ON -DSDL_SHARED=OFF -DSDL_TEST_LIBRARY=OFF `
+            -DSDL_VIDEO=ON -DSDL_RENDER=OFF -DSDL_GPU=OFF `
+            -DSDL_AUDIO=OFF -DSDL_JOYSTICK=OFF -DSDL_HAPTIC=OFF `
+            -DSDL_HIDAPI=OFF -DSDL_POWER=OFF -DSDL_SENSOR=OFF `
+            -DSDL_CAMERA=OFF -DSDL_DIALOG=OFF -DSDL_TRAY=OFF `
+            -DSDL_TESTS=OFF -DSDL_EXAMPLES=OFF
+          cmake --build sdl3-build --config Release --parallel
+          cmake --install sdl3-build --config Release --prefix dist/windows-x86_64
+          Get-ChildItem dist/windows-x86_64/lib
+      - uses: actions/upload-artifact@v4
+        with:
+          name: sdl3-windows-x86_64
+          path: dist/windows-x86_64
+
+  repackage-and-audit:
+    needs: [build-sdl3-macos, build-sdl3-linux, build-sdl3-windows]
+    runs-on: ubuntu-24.04
+    container:
+      image: swift:6.4
+    steps:
+      - uses: actions/checkout@v4
+      - name: Install zip/unzip
+        run: apt-get update -qq && apt-get install -y -qq zip unzip curl
+      - uses: actions/download-artifact@v4
+        with:
+          path: artifacts/
+      - name: Repackage WGPU, SDL3, and AccessKit into SE-0482 staticLibrary artifact bundles
+        run: |
+          bash scripts/repackage-wgpu.sh "${{ inputs.wgpu_version }}" out/
+          bash scripts/repackage-sdl3.sh "${{ inputs.sdl3_version }}" artifacts/ out/
+          bash scripts/repackage-accesskit.sh "${{ inputs.accesskit_version }}" out/
+      - name: Audit Linux static library ABI (SE-0482)
+        run: |
+          for bundle in out/SerenaWGPU-linux.artifactbundle out/SerenaSDL3.artifactbundle out/SerenaAccessKit-linux.artifactbundle; do
+            echo "=== Auditing ${bundle} ==="
+            swift package experimental-audit-binary-artifact "${bundle}" || echo "WARN: audit reported notes for ${bundle}"
+          done
+      - name: Zip & compute SwiftPM checksums
+        run: bash scripts/zip-and-checksum.sh out/ release-assets/
+      - uses: actions/upload-artifact@v4
+        with:
+          name: release-assets
+          path: release-assets/
+
+  publish-release:
+    needs: [repackage-and-audit]
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: release-assets
+          path: release-assets/
+      - name: Create or update GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="${{ inputs.release_tag }}"
+          if gh release view "${TAG}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" release-assets/* --clobber
+            gh release edit "${TAG}" --notes-file release-assets/CHECKSUMS.md
+          else
+            gh release create "${TAG}" release-assets/* \
+              --title "Serena Binary Dependencies (${TAG})" \
+              --notes-file release-assets/CHECKSUMS.md
+          fi
