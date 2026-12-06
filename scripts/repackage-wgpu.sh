@@ -79,6 +79,9 @@ make_bundle() {
     IFS=':' read -r key subdir triple libfile <<< "${spec}"
     mkdir -p "${bundle_dir}/${subdir}/lib"
     cp "${WORK_DIR}/unpacked/${key}/lib/${libfile}" "${bundle_dir}/${subdir}/lib/${libfile}"
+    if [[ "${triple}" == *"-linux-"* ]] && command -v objcopy >/dev/null 2>&1; then
+      objcopy --weaken-symbol=rust_eh_personality "${bundle_dir}/${subdir}/lib/${libfile}"
+    fi
     if [[ "${first}" -eq 0 ]]; then
       variants_json+=","
     fi

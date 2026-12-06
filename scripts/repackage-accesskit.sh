@@ -60,6 +60,9 @@ make_bundle() {
     IFS=':' read -r rel_src subdir triple target_name <<< "${spec}"
     mkdir -p "${bundle_dir}/${subdir}/lib"
     cp "${ROOT}/${rel_src}" "${bundle_dir}/${subdir}/lib/${target_name}"
+    if [[ "${triple}" == *"-linux-"* ]] && command -v objcopy >/dev/null 2>&1; then
+      objcopy --weaken-symbol=rust_eh_personality "${bundle_dir}/${subdir}/lib/${target_name}"
+    fi
     if [[ "${first}" -eq 0 ]]; then
       variants_json+=","
     fi
