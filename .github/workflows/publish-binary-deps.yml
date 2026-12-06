@@ -150,7 +150,7 @@ jobs:
         run: |
           for bundle in out/SerenaWGPU-linux.artifactbundle out/SerenaSDL3.artifactbundle out/SerenaAccessKit-linux.artifactbundle; do
             echo "=== Auditing ${bundle} ==="
-            swift package experimental-audit-binary-artifact "${bundle}" || echo "WARN: audit reported notes for ${bundle}"
+            swift package experimental-audit-binary-artifact "${bundle}"
           done
       - name: Zip & compute SwiftPM checksums
         run: bash scripts/zip-and-checksum.sh out/ release-assets/
@@ -172,11 +172,11 @@ jobs:
           GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
           TAG="${{ inputs.release_tag }}"
-          if gh release view "${TAG}" >/dev/null 2>&1; then
-            gh release upload "${TAG}" release-assets/* --clobber
-            gh release edit "${TAG}" --notes-file release-assets/CHECKSUMS.md
+          if gh release view "${TAG}" --repo "${{ github.repository }}" >/dev/null 2>&1; then
+            gh release upload "${TAG}" release-assets/* --repo "${{ github.repository }}" --clobber
+            gh release edit "${TAG}" --repo "${{ github.repository }}" --notes-file release-assets/CHECKSUMS.md
           else
-            gh release create "${TAG}" release-assets/* \
+            gh release create "${TAG}" release-assets/* --repo "${{ github.repository }}" \
               --title "Serena Binary Dependencies (${TAG})" \
               --notes-file release-assets/CHECKSUMS.md
           fi
