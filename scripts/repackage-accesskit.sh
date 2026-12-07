@@ -62,6 +62,21 @@ make_bundle() {
     cp "${ROOT}/${rel_src}" "${bundle_dir}/${subdir}/lib/${target_name}"
     if [[ "${triple}" == *"-linux-"* ]] && command -v objcopy >/dev/null 2>&1; then
       objcopy --weaken-symbol=rust_eh_personality "${bundle_dir}/${subdir}/lib/${target_name}"
+    elif [[ "${triple}" == *"-windows-"* ]] && command -v llvm-objcopy >/dev/null 2>&1 && command -v llvm-ar >/dev/null 2>&1 && command -v llvm-nm >/dev/null 2>&1; then
+      local lib_path="${bundle_dir}/${subdir}/lib/${target_name}"
+      local member
+      member="$(llvm-nm -A --defined-only "${lib_path}" | awk '/rust_eh_personality/ && !f {split($1,a,":"); print a[2]; f=1}')"
+      if [[ -n "${member}" ]]; then
+        local tmp_obj_dir
+        tmp_obj_dir="$(mktemp -d)"
+        (
+          cd "${tmp_obj_dir}"
+          llvm-ar x "${lib_path}" "${member}"
+          llvm-objcopy --redefine-sym rust_eh_personality=serena_accesskit_eh_personality "${member}"
+          llvm-ar r "${lib_path}" "${member}"
+        )
+        rm -rf "${tmp_obj_dir}"
+      fi
     fi
     if [[ "${first}" -eq 0 ]]; then
       variants_json+=","

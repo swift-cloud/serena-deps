@@ -10,8 +10,8 @@ let baseURL = "https://github.com/swift-cloud/serena-deps/releases/download/deps
   let accessKitURL = "\(baseURL)/SerenaAccessKit-linux.artifactbundle.zip"
   let accessKitChecksum = "0256dfef2a10c13a27770e6ab03f65fb2cb691ea7eea35e634f7bffbbd940e48"
 #elseif os(Windows)
-  let accessKitURL = "\(baseURL)/SerenaAccessKit-windows.artifactbundle.zip"
-  let accessKitChecksum = "2df02961b29f26a74a5179ff1b6372bddf60ca755c66b96154a4aed9e4decad5"
+  let accessKitURL = "https://github.com/swift-cloud/serena-deps/releases/download/deps-2026.12.2/SerenaAccessKit-windows.artifactbundle.zip"
+  let accessKitChecksum = "d74b338d7bdaff30bcf37eb1336c2537296a3b5f637de27621c773f9f84aa323"
 #else
   let accessKitURL = "\(baseURL)/SerenaAccessKit-all.artifactbundle.zip"
   let accessKitChecksum = "7ff1ac2325e564aad98f80de9ec929f1a47139d72232cdc3ccd6acc84d5bb287"
